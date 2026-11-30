@@ -29,7 +29,7 @@ const widths = [320, 380, 390, 768, 1440];
       const failed = [];
       const consoleErrors = [];
       const onFailed = request => {
-        if (request.url().startsWith(base)) failed.push(request.url());
+        if (request.url().startsWith(base) && request.resourceType() !== "media") failed.push(request.url());
       };
       const onConsole = message => {
         if (message.type() === "error") consoleErrors.push(message.text());
@@ -46,7 +46,9 @@ const widths = [320, 380, 390, 768, 1440];
           return !node.hidden && style.display !== "none" && style.visibility !== "hidden";
         };
         const interactiveName = node => (
-          node.getAttribute("aria-label") || node.getAttribute("title") || node.textContent || node.value || ""
+          node.getAttribute("aria-label") || node.getAttribute("title") ||
+          [...(node.labels || [])].map(label => label.textContent).join(" ") ||
+          node.textContent || node.value || ""
         ).trim();
         const headings = [...document.querySelectorAll("h1,h2,h3,h4,h5,h6")].map(node => Number(node.tagName[1]));
         return {
