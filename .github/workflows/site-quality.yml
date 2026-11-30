@@ -35,6 +35,25 @@ jobs:
         run: python tests/check_portrait.py
       - name: Check inline JavaScript, including browser QA fixtures
         run: python tests/check_inline_scripts.py
+      - name: Set up Node for browser matrix
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright browser
+        run: |
+          npm install --prefix /tmp/hayis-browser-test --no-save playwright@1.62.1
+          /tmp/hayis-browser-test/node_modules/.bin/playwright install --with-deps chromium
+      - name: Check combined root and portfolio in Chromium
+        env:
+          NODE_PATH: /tmp/hayis-browser-test/node_modules
+        run: |
+          git clone --depth 1 --branch rashed/root-canonical-home-2026-11-30 https://github.com/hayismohammed/hayismohammed.github.io.git /tmp/hayis-integration-site
+          mkdir -p /tmp/hayis-integration-site/portfolio
+          rsync -a --exclude='.git' --exclude='node_modules' ./ /tmp/hayis-integration-site/portfolio/
+          python -m http.server 4173 --directory /tmp/hayis-integration-site >/tmp/hayis-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          node tests/check_browser_matrix.cjs
       - name: Inspect tracked text for common secret signatures
         run: python tests/check_public_secrets.py
       - name: Verify actually published GitHub Pages after main deploy

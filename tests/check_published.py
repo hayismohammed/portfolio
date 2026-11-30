@@ -26,7 +26,9 @@ def get(url):
 for attempt in range(20):
     try:
         homepage = get(BASE + "/")
-        if b'href="ads/"' in homepage and "استعرض إعلاني ناكسوس ومِداد".encode() in homepage:
+        root_homepage = get(ROOT + "/")
+        if (b'href="ads/"' in homepage and "استعرض إعلاني ناكسوس ومِداد".encode() in homepage
+                and b'href="/portfolio/ads/"' in root_homepage):
             break
         print(f"Attempt {attempt + 1}: current Pages version is not deployed yet", flush=True)
     except Exception as exc:
@@ -41,6 +43,8 @@ for page in PAGES:
     address = BASE + page
     document = get(address).decode("utf-8")
     assert "<main" in document and "<title" in document, f"Unexpected HTML response: {address}"
+    if page == "/":
+        assert '<link href="https://hayisalanazi.sa/" rel="canonical"/>' in document, "Old homepage canonical remains"
     if page == "/samples/salla-coffee/":
         assert "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/360de590-0286-4fa5-a243-aa9100c31979/1" in document, "Official commerce policy source absent"
         assert "<form" not in document.lower(), "Coffee demo unexpectedly has a form"
@@ -56,6 +60,15 @@ for name, size in [("hayis-alanazi-480.webp", 26650), ("hayis-alanazi-640.webp",
     print(f"PASS: published {name} ({len(image)} bytes)", flush=True)
 
 sitemap = get(BASE + "/sitemap.xml").decode("utf-8")
+root_sitemap = get(ROOT + "/sitemap.xml").decode("utf-8")
 assert sitemap.count("<loc>") == 16, "Published sitemap does not list sixteen pages"
-assert "Sitemap:" in get(ROOT + "/robots.txt").decode("utf-8")
-print("PASS: both published sitemap reference and robots.txt", flush=True)
+assert sitemap == root_sitemap, "Root and portfolio sitemaps disagree"
+assert "<loc>https://hayisalanazi.sa/</loc>" in sitemap, "Root canonical absent from sitemap"
+assert "<loc>https://hayisalanazi.sa/portfolio/</loc>" not in sitemap, "Duplicate homepage remains in sitemap"
+root_document = get(ROOT + "/").decode("utf-8")
+assert '<link href="https://hayisalanazi.sa/" rel="canonical"/>' in root_document, "Root self-canonical missing"
+assert 'name="robots"' in root_document and "noindex" not in root_document.lower(), "Root remains noindex"
+assert 'http-equiv="refresh"' not in root_document.lower() and "location.replace" not in root_document, "Root still redirects"
+assert get(ROOT + "/robots.txt").decode("utf-8").count("Sitemap:") == 1, "Root robots must announce one sitemap"
+assert "Sitemap: https://hayisalanazi.sa/sitemap.xml" in get(BASE + "/robots.txt").decode("utf-8")
+print("PASS: canonical home, unified sitemaps and robots.txt", flush=True)

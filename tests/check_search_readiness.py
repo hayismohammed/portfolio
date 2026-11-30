@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
 prefix = "https://hayisalanazi.sa/portfolio/"
+home = "https://hayisalanazi.sa/"
 pages = [root / "index.html"]
 for folder in ("about", "ads", "copy", "guides", "samples", "sites"):
     pages.extend(sorted((root / folder).glob("**/index.html")))
@@ -56,7 +57,7 @@ for page in pages:
     a = AuditParser()
     a.feed(html)
     rel = page.relative_to(root).as_posix()
-    expected = prefix + rel.removesuffix("index.html")
+    expected = home if rel == "index.html" else prefix + rel.removesuffix("index.html")
     title = "".join(a.title_text).strip()
     desc = [m.get("content","").strip() for m in a.meta if m.get("name") == "description"]
     og_title = [m.get("content","").strip() for m in a.meta if m.get("property") == "og:title"]
@@ -100,14 +101,17 @@ for page in pages:
             errors.append(f"{rel}: expected one JSON-LD BreadcrumbList")
         else:
             items = breadcrumbs[0].get("itemListElement", [])
-            if not items or items[0].get("name") != "معرض الأعمال" or items[0].get("item") != prefix:
-                errors.append(f"{rel}: breadcrumb root must be معرض الأعمال at {prefix}")
+            if not items or items[0].get("name") != "معرض الأعمال" or items[0].get("item") != home:
+                errors.append(f"{rel}: breadcrumb root must be معرض الأعمال at {home}")
     if rel.startswith("samples/") and rel != "samples/voiceover-course/index.html":
         if not any(has_type(item, "CreativeWork") for item in json_objects):
             errors.append(f"{rel}: JSON-LD CreativeWork missing")
     titles.add(title)
     if desc: descriptions.add(desc[0])
-expected_urls={prefix+page.relative_to(root).as_posix().removesuffix("index.html") for page in pages}
+expected_urls={
+    home if page == root / "index.html" else prefix + page.relative_to(root).as_posix().removesuffix("index.html")
+    for page in pages
+}
 if expected_urls != set(entries): errors.append("Sitemap has nonmatching URLs")
 for loc in expected_urls:
     lastmod = entries.get(loc).findtext(namespace+"lastmod") if loc in entries else None
