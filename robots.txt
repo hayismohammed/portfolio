@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /portfolio/
-Sitemap: https://hayisalanazi.sa/portfolio/sitemap.xml
+Sitemap: https://hayisalanazi.sa/sitemap.xml

@@ -80,6 +80,7 @@ def check():
     for value in candidates:
      u=urlsplit(value)
      if u.scheme or u.netloc:continue
+     if u.path=='/':continue
      link_count+=1
      target=(path.parent/unquote(u.path)).resolve() if u.path else path
      if target.is_dir():target=target/'index.html'
@@ -97,7 +98,11 @@ def check():
  if len(urls)!=len(pages):errors.append('sitemap count must match visitor pages')
  sitemap_ns='{http://www.sitemaps.org/schemas/sitemap/0.9}'
  actual_urls=[(node.findtext(sitemap_ns+'loc') or '').strip() for node in urls]
- expected_urls={'https://hayisalanazi.sa/portfolio/'+p.relative_to(ROOT).as_posix().removesuffix('index.html') for p in pages}
+ expected_urls={
+  'https://hayisalanazi.sa/' if p==ROOT/'index.html'
+  else 'https://hayisalanazi.sa/portfolio/'+p.relative_to(ROOT).as_posix().removesuffix('index.html')
+  for p in pages
+ }
  if len(actual_urls)!=len(set(actual_urls)):errors.append('sitemap has duplicate URLs')
  if set(actual_urls)!=expected_urls:
   errors.append('sitemap paths mismatch: missing='+str(sorted(expected_urls-set(actual_urls)))+' unexpected='+str(sorted(set(actual_urls)-expected_urls)))
